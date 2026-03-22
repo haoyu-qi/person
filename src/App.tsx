@@ -360,7 +360,7 @@ const Hero = () => {
             </span>
             <h1 className="text-5xl md:text-8xl font-bold leading-tight">
               齐浩宇 | <br />
-              <span className="text-gold">产品线负责人</span>
+              <span className="text-gold">AI产品经理</span>
             </h1>
           </div>
           
@@ -679,7 +679,7 @@ const Experience = () => {
               <div className="absolute left-0 top-1.5 w-2 h-2 bg-gold" />
               <span className="text-xs font-bold text-gold tracking-widest block mb-2">2024 - PRESENT</span>
               <h4 className="text-xl font-bold">华平股份</h4>
-              <p className="text-white/60 text-sm mt-2">产品线负责人 · 引领 AI 通信与 Agent 架构落地</p>
+              <p className="text-white/60 text-sm mt-2">AI产品经理 · 引领 AI 通信与 Agent 架构落地</p>
             </div>
 
             <div className="relative pl-10">
@@ -837,9 +837,9 @@ const Footer = () => {
         <div className="flex flex-col items-start md:items-end gap-6">
           <div className="flex flex-wrap gap-x-10 gap-y-4 justify-start md:justify-end">
             <a href="#" className="text-white/40 text-[0.6875rem] uppercase tracking-[0.05em] hover:text-gold transition-colors">LinkedIn</a>
-            <a href="#" className="text-white/40 text-[0.6875rem] uppercase tracking-[0.05em] hover:text-gold transition-colors">Twitter / X</a>
+            <a href="https://x.com/imqihy" target="_blank" rel="noopener noreferrer" className="text-white/40 text-[0.6875rem] uppercase tracking-[0.05em] hover:text-gold transition-colors">Twitter / X</a>
             <a href="#" className="text-white/40 text-[0.6875rem] uppercase tracking-[0.05em] hover:text-gold transition-colors">微信公众号</a>
-            <a href="#" className="text-white/40 text-[0.6875rem] uppercase tracking-[0.05em] hover:text-gold transition-colors">GitHub</a>
+            <a href="https://github.com/haoyu-qi" target="_blank" rel="noopener noreferrer" className="text-white/40 text-[0.6875rem] uppercase tracking-[0.05em] hover:text-gold transition-colors">GitHub</a>
           </div>
           <div className="flex flex-wrap gap-x-10 gap-y-4 justify-start md:justify-end">
             <a href="mailto:haoyu-qi@foxmail.com" className="text-white/40 text-[0.6875rem] uppercase tracking-[0.05em] hover:text-gold transition-colors">haoyu-qi@foxmail.com</a>
