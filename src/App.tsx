@@ -73,6 +73,15 @@ const PROJECTS: Project[] = [
 
 const ARTICLES: Article[] = [
   {
+    id: 'a4',
+    category: 'Agentic Workflow',
+    title: '一文读懂 Harness Engineering 的核心内容',
+    subtitle: '超越提示与上下文工程的关键',
+    description: '驾驭工程（Harness Engineering）是 AI Agent 走向生产环境的核心，本文深度解析其作为生产级 AI 应用开发范式的意义。',
+    image: 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&q=80&w=800',
+    url: 'https://mp.weixin.qq.com/s/Vf69-DkaVrJ6VgnDMb8hpQ'
+  },
+  {
     id: 'a1',
     category: 'AI Evolution',
     title: 'GUI已死，CLI当立？终端复兴与 GUI 的"降级"',
