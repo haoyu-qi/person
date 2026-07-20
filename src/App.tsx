@@ -1,4 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
+} from 'react';
+import {
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+  type MotionValue,
+} from 'motion/react';
 import {
   ArrowUpRight,
   BookOpenText,
@@ -281,34 +296,126 @@ function useTerminalProgress() {
 }
 
 const ArrowLink = ({ href, children }: { href: string; children: string }) => (
-  <a className="arrow-link" href={href}>
+  <motion.a
+    className="arrow-link"
+    href={href}
+    whileHover={{ y: -3 }}
+    whileTap={{ scale: 0.975 }}
+    transition={{ type: 'spring', stiffness: 340, damping: 24 }}
+  >
     {children}
     <ArrowUpRight size={16} strokeWidth={1.7} />
-  </a>
+  </motion.a>
 );
 
-const Nav = () => (
-  <header className="nav">
-    <a className="nav__brand" href="#hero">
-      Qi
-    </a>
-    <nav className="nav__links" aria-label="主导航">
-      <a href="#about">ABOUT</a>
-      <span>·</span>
-      <a href="#writing">WRITING</a>
-      <span>·</span>
-      <a href="#video">EXPERIENCE</a>
-      <span>·</span>
-      <a href="#build">BUILD</a>
-      <span>·</span>
-      <a href="#contact">CONTACT</a>
-      <b>10Y</b>
-      <a href="https://github.com/haoyu-qi" target="_blank" rel="noreferrer" aria-label="GitHub">
-        <Github size={17} />
-      </a>
-    </nav>
-  </header>
-);
+const PageMotion = () => {
+  const reduceMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll();
+
+  return (
+    <motion.div
+      className="page-progress"
+      aria-hidden="true"
+      style={{ scaleX: reduceMotion ? 0 : scrollYProgress }}
+    />
+  );
+};
+
+const Nav = () => {
+  const reduceMotion = useReducedMotion();
+  const { scrollY } = useScroll();
+  const navShadow = useTransform(
+    scrollY,
+    [0, 120],
+    ['0 0 0 rgba(26, 23, 20, 0)', '0 16px 48px rgba(26, 23, 20, 0.10)'],
+  );
+  const navBackground = useTransform(
+    scrollY,
+    [0, 120],
+    ['rgba(244, 239, 230, 0.84)', 'rgba(244, 239, 230, 0.94)'],
+  );
+
+  return (
+    <motion.header
+      className="nav"
+      style={{
+        boxShadow: reduceMotion ? '0 12px 36px rgba(26, 23, 20, 0.08)' : navShadow,
+        backgroundColor: reduceMotion ? 'rgba(244, 239, 230, 0.94)' : navBackground,
+      }}
+    >
+      <motion.a
+        className="nav__brand"
+        href="#hero"
+        whileHover={{ rotate: -4, scale: 1.08 }}
+        transition={{ type: 'spring', stiffness: 300, damping: 18 }}
+      >
+        Qi
+      </motion.a>
+      <nav className="nav__links" aria-label="主导航">
+        <a href="#about">ABOUT</a>
+        <span>·</span>
+        <a href="#writing">WRITING</a>
+        <span>·</span>
+        <a href="#video">EXPERIENCE</a>
+        <span>·</span>
+        <a href="#build">BUILD</a>
+        <span>·</span>
+        <a href="#contact">CONTACT</a>
+        <b>10Y</b>
+        <a href="https://github.com/haoyu-qi" target="_blank" rel="noreferrer" aria-label="GitHub">
+          <Github size={17} />
+        </a>
+      </nav>
+    </motion.header>
+  );
+};
+
+function AnimatedCharacter({
+  children,
+  progress,
+  index,
+  total,
+  reduceMotion,
+}: {
+  key?: string;
+  children: ReactNode;
+  progress: MotionValue<number>;
+  index: number;
+  total: number;
+  reduceMotion: boolean;
+}) {
+  const start = index / total;
+  const end = Math.min(1, start + 0.18);
+  const opacity = useTransform(progress, [start, end], [0.18, 1]);
+
+  return <motion.span style={{ opacity: reduceMotion ? 1 : opacity }}>{children}</motion.span>;
+}
+
+function AnimatedText({ children }: { children: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const reduceMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ['start 0.88', 'end 0.38'],
+  });
+  const characters = Array.from(children);
+
+  return (
+    <p ref={ref} className="animated-copy">
+      {characters.map((character, index) => (
+        <AnimatedCharacter
+          key={`${character}-${index}`}
+          progress={scrollYProgress}
+          index={index}
+          total={characters.length}
+          reduceMotion={Boolean(reduceMotion)}
+        >
+          {character === ' ' ? '\u00a0' : character}
+        </AnimatedCharacter>
+      ))}
+    </p>
+  );
+}
 
 const Chrome = () => (
   <>
@@ -323,12 +430,42 @@ const Chrome = () => (
   </>
 );
 
-const Hero = () => (
-  <section className="hero" id="hero">
+const Hero = () => {
+  const rootRef = useRef<HTMLElement>(null);
+  const portraitRef = useRef<HTMLElement>(null);
+  const reduceMotion = useReducedMotion();
+  const tiltX = useMotionValue(0);
+  const tiltY = useMotionValue(0);
+  const smoothTiltX = useSpring(tiltX, { stiffness: 150, damping: 18, mass: 0.45 });
+  const smoothTiltY = useSpring(tiltY, { stiffness: 150, damping: 18, mass: 0.45 });
+  const { scrollYProgress } = useScroll({ target: rootRef, offset: ['start start', 'end start'] });
+  const wordmarkY = useTransform(scrollYProgress, [0, 1], [0, -86]);
+  const wordmarkOpacity = useTransform(scrollYProgress, [0, 0.8], [1, 0.32]);
+  const portraitY = useTransform(scrollYProgress, [0, 1], [0, 74]);
+  const portraitScale = useTransform(scrollYProgress, [0, 1], [1, 0.94]);
+
+  const handlePortraitMove = (event: ReactMouseEvent<HTMLElement>) => {
+    if (reduceMotion || !portraitRef.current) return;
+    const rect = portraitRef.current.getBoundingClientRect();
+    tiltX.set(((event.clientY - rect.top) / rect.height - 0.5) * -5);
+    tiltY.set(((event.clientX - rect.left) / rect.width - 0.5) * 6);
+  };
+
+  const resetPortrait = () => {
+    tiltX.set(0);
+    tiltY.set(0);
+  };
+
+  return (
+  <section className="hero" id="hero" ref={rootRef}>
     <div className="hero__left">
-      <h1 className="hero__wordmark" data-reveal>
+      <motion.h1
+        className="hero__wordmark"
+        data-reveal
+        style={{ y: reduceMotion ? 0 : wordmarkY, opacity: reduceMotion ? 1 : wordmarkOpacity }}
+      >
         Haoyu
-      </h1>
+      </motion.h1>
       <div className="hero__lower">
         <p className="kicker" data-reveal>
           <span />
@@ -353,22 +490,44 @@ const Hero = () => (
         </div>
       </div>
     </div>
-    <div className="hero__right" data-reveal>
-      <figure className="portrait">
-        <img src="/avatar.jpg" alt="齐浩宇头像" />
+    <motion.div
+      className="hero__right"
+      data-reveal
+      style={{ y: reduceMotion ? 0 : portraitY, scale: reduceMotion ? 1 : portraitScale }}
+    >
+      <motion.figure
+        className="portrait"
+        ref={portraitRef}
+        onMouseMove={handlePortraitMove}
+        onMouseLeave={resetPortrait}
+        style={{
+          rotateX: reduceMotion ? 0 : smoothTiltX,
+          rotateY: reduceMotion ? 0 : smoothTiltY,
+          transformPerspective: 1200,
+        }}
+      >
+        <motion.img
+          src="/avatar.jpg"
+          alt="齐浩宇头像"
+          fetchPriority="high"
+          decoding="async"
+          whileHover={reduceMotion ? undefined : { scale: 1.035 }}
+          transition={{ type: 'spring', stiffness: 130, damping: 22 }}
+        />
         <span className="corner corner--tl" />
         <span className="corner corner--br" />
-      </figure>
-    </div>
+      </motion.figure>
+    </motion.div>
   </section>
-);
+  );
+};
 
 const About = () => (
   <section className="about" id="about">
     <div className="about__left">
       <h2 data-reveal>About me</h2>
       <div className="about__bio" data-reveal>
-        <p>我是齐浩宇，AI 产品经理、产品架构与融合通信项目交付实践者。</p>
+        <AnimatedText>我是齐浩宇，AI 产品经理、产品架构与融合通信项目交付实践者。</AnimatedText>
         <p>长期服务政企融合通信、5G-A 低空安防与 AI 产品落地场景，具备从行业需求、方案架构、项目交付到产品化沉淀的完整经验。</p>
         <p>近阶段主导 AI 产品线能力建设，推动 AI 能力从演示验证走向私有化、可部署、可运维的企业级系统。</p>
       </div>
@@ -383,7 +542,7 @@ const About = () => (
       </div>
 
       <figure className="blueprint" data-reveal>
-        <img src="/avatar.jpg" alt="齐浩宇蓝图头像" />
+        <img src="/avatar.jpg" alt="齐浩宇蓝图头像" loading="lazy" decoding="async" />
         <span className="bp-ring" />
         <span className="bp-target bp-target--tl" />
         <span className="bp-target bp-target--tr" />
@@ -482,7 +641,15 @@ const Writing = () => (
       </div>
     </header>
     <div className="writing__grid">
-      <a className="feature-article" href={ARTICLES[0].url} target="_blank" rel="noreferrer" data-reveal>
+      <motion.a
+        className="feature-article"
+        href={ARTICLES[0].url}
+        target="_blank"
+        rel="noreferrer"
+        data-reveal
+        whileHover={{ y: -6 }}
+        transition={{ type: 'spring', stiffness: 240, damping: 24 }}
+      >
         <span className="feature-article__visual">
           <BookOpenText size={74} strokeWidth={1.15} />
           <i>01</i>
@@ -495,25 +662,37 @@ const Writing = () => (
             阅读全文 <ArrowUpRight size={16} />
           </em>
         </div>
-      </a>
+      </motion.a>
 
       <div className="article-list">
         {ARTICLES.slice(1).map((article) => (
-          <a href={article.url} target="_blank" rel="noreferrer" key={article.id} data-reveal>
+          <motion.a
+            href={article.url}
+            target="_blank"
+            rel="noreferrer"
+            key={article.id}
+            data-reveal
+            whileHover={{ x: 8 }}
+            whileTap={{ scale: 0.992 }}
+            transition={{ type: 'spring', stiffness: 280, damping: 26 }}
+          >
             <span className="article-list__idx">{article.id}</span>
             <div>
               <h3>{article.title}</h3>
               <p>{article.tag} · {article.date} · {article.read}</p>
             </div>
             <ArrowUpRight size={18} />
-          </a>
+          </motion.a>
         ))}
       </div>
     </div>
   </section>
 );
 
-const ExperienceSection = () => (
+const ExperienceSection = () => {
+  const reduceMotion = useReducedMotion();
+
+  return (
   <section className="video" id="video">
     <div className="video__stage" data-reveal>
       <div className="video__top">
@@ -532,7 +711,15 @@ const ExperienceSection = () => (
 
       <div className="experience-reel" data-reveal>
         {EXPERIENCES.map((item, index) => (
-          <article className="experience-card" key={item.company}>
+          <motion.article
+            className="experience-card"
+            key={item.company}
+            initial={reduceMotion ? false : { opacity: 0, x: 42 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true, amount: 0.35 }}
+            transition={{ duration: 0.72, delay: index * 0.07, ease: [0.16, 1, 0.3, 1] }}
+            whileHover={{ y: -8, rotate: index % 2 === 0 ? -0.35 : 0.35 }}
+          >
             <span className="experience-card__idx">{String(index + 1).padStart(2, '0')}</span>
             <div>
               <p>{item.period}</p>
@@ -541,7 +728,7 @@ const ExperienceSection = () => (
               <em>{item.focus}</em>
               <span>{item.detail}</span>
             </div>
-          </article>
+          </motion.article>
         ))}
       </div>
 
@@ -556,10 +743,12 @@ const ExperienceSection = () => (
       <h2 data-reveal>Career</h2>
     </div>
   </section>
-);
+  );
+};
 
 const Build = () => {
   const { rootRef, progress, text } = useTerminalProgress();
+  const reduceMotion = useReducedMotion();
 
   return (
     <section className="build" id="build">
@@ -604,14 +793,21 @@ const Build = () => {
 
       <div className="project-ledger" data-reveal>
         {PROJECTS.map((project) => (
-          <article key={project.code}>
+          <motion.article
+            key={project.code}
+            initial={reduceMotion ? false : { opacity: 0, y: 30, scale: 0.985 }}
+            whileInView={{ opacity: 1, y: 0, scale: 1 }}
+            viewport={{ once: true, amount: 0.45 }}
+            transition={{ duration: 0.64, ease: [0.16, 1, 0.3, 1] }}
+            whileHover={{ x: 7 }}
+          >
             <span>{project.code}</span>
             <div>
               <h3>{project.name}</h3>
               <p>{project.period}</p>
               <em>{project.result}</em>
             </div>
-          </article>
+          </motion.article>
         ))}
       </div>
 
@@ -684,6 +880,7 @@ export default function App() {
 
   return (
     <>
+      <PageMotion />
       <Nav />
       <Chrome />
       <main>

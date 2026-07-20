@@ -23,6 +23,7 @@
 }
 
 html {
+  position: relative;
   scroll-behavior: smooth;
   background: var(--paper);
 }
@@ -64,6 +65,16 @@ main {
   z-index: 2;
 }
 
+.page-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 70;
+  height: 3px;
+  background: var(--accent);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
 button,
 a {
   -webkit-tap-highlight-color: transparent;
@@ -79,11 +90,13 @@ button:focus-visible {
   opacity: 0;
   transform: translateY(22px);
   transition: opacity .9s var(--ease), transform .9s var(--ease);
+  will-change: opacity, transform;
 }
 
 [data-reveal].is-visible {
   opacity: 1;
   transform: none;
+  will-change: auto;
 }
 
 .nav {
@@ -97,7 +110,8 @@ button:focus-visible {
   padding: 0 var(--pad-x);
   border-bottom: 1px solid var(--line);
   background: rgba(244, 239, 230, .84);
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(12px) saturate(115%);
+  -webkit-backdrop-filter: blur(12px) saturate(115%);
 }
 
 .nav__brand {
@@ -122,10 +136,29 @@ button:focus-visible {
 }
 
 .nav__links a {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   transition: color .25s var(--ease), transform .25s var(--ease);
+}
+
+.nav__links a:not([aria-label])::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -7px;
+  left: 0;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform .35s var(--ease);
+}
+
+.nav__links a:not([aria-label]):hover::after {
+  transform: scaleX(1);
+  transform-origin: left;
 }
 
 .nav__links a:hover {
@@ -219,6 +252,8 @@ button:focus-visible {
 }
 
 .arrow-link {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -230,6 +265,29 @@ button:focus-visible {
   transition: color .28s var(--ease), border-color .28s var(--ease), background .28s var(--ease), transform .28s var(--ease);
 }
 
+.arrow-link::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  background: linear-gradient(110deg, transparent 28%, rgba(255, 255, 255, .38) 49%, transparent 70%);
+  transform: translateX(-135%);
+  transition: transform .68s var(--ease);
+  pointer-events: none;
+}
+
+.arrow-link:hover::before {
+  transform: translateX(135%);
+}
+
+.arrow-link svg {
+  position: relative;
+  transition: transform .3s var(--ease);
+}
+
+.arrow-link:hover svg {
+  transform: translate(3px, -3px);
+}
+
 .arrow-link:hover {
   color: var(--paper);
   border-color: var(--accent);
@@ -238,6 +296,7 @@ button:focus-visible {
 }
 
 .hero {
+  position: relative;
   min-height: 100dvh;
   display: grid;
   grid-template-columns: minmax(0, 42%) minmax(0, 58%);
@@ -252,21 +311,22 @@ button:focus-visible {
   z-index: 4;
   display: flex;
   flex-direction: column;
-  padding: calc(var(--nav-h) + 7vh) 0 7vh;
+  padding: calc(var(--nav-h) + 4vh) 0 3vh;
 }
 
 .hero__wordmark {
   max-width: 100%;
   font-family: var(--serif);
-  font-size: clamp(126px, 18vw, 328px);
+  font-size: clamp(118px, 15.5vw, 290px);
   font-weight: 500;
   line-height: .82;
   letter-spacing: -.045em;
   white-space: nowrap;
+  will-change: transform, opacity;
 }
 
 .hero__lower {
-  margin-top: clamp(36px, 5vh, 72px);
+  margin-top: clamp(16px, 2.2vh, 34px);
   margin-left: clamp(8px, 1.2vw, 22px);
 }
 
@@ -274,7 +334,7 @@ button:focus-visible {
   display: flex;
   align-items: center;
   gap: 11px;
-  margin-bottom: 28px;
+  margin-bottom: 14px;
   color: var(--accent);
   font-size: clamp(15px, 1.1vw, 20px);
   letter-spacing: .05em;
@@ -289,7 +349,7 @@ button:focus-visible {
 }
 
 .hero__slogan {
-  margin-bottom: 32px;
+  margin-bottom: 14px;
   color: var(--ink);
   font-size: clamp(22px, 2vw, 34px);
   font-weight: 300;
@@ -301,12 +361,12 @@ button:focus-visible {
   display: flex;
   flex-wrap: wrap;
   gap: 14px;
-  margin-bottom: 30px;
+  margin-bottom: 12px;
 }
 
 .hero__metrics div {
   flex: 1 1 230px;
-  min-height: 92px;
+  min-height: 76px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -340,6 +400,8 @@ button:focus-visible {
   align-items: flex-start;
   justify-content: flex-start;
   padding-top: calc(var(--nav-h) + 22px);
+  transform-origin: center top;
+  will-change: transform;
 }
 
 .portrait {
@@ -349,6 +411,9 @@ button:focus-visible {
   overflow: hidden;
   border: 1px solid var(--line);
   background: rgba(255, 255, 255, .2);
+  transform-style: preserve-3d;
+  transform-origin: center center;
+  will-change: transform;
 }
 
 .portrait::after {
@@ -367,6 +432,7 @@ button:focus-visible {
   object-position: 50% 23%;
   filter: saturate(.18) contrast(1.12) brightness(.92);
   mix-blend-mode: multiply;
+  will-change: transform;
 }
 
 .corner {
@@ -454,6 +520,14 @@ button:focus-visible {
   font-size: clamp(16px, 1.25vw, 22px);
   font-weight: 300;
   line-height: 1.68;
+}
+
+.animated-copy span {
+  display: inline;
+}
+
+.animated-copy {
+  position: relative;
 }
 
 .metric-grid {
@@ -842,6 +916,7 @@ button:focus-visible {
   grid-template-columns: 328px minmax(0, 1fr);
   gap: 34px;
   align-items: start;
+  transform-origin: center center;
 }
 
 .feature-article__visual {
@@ -855,6 +930,20 @@ button:focus-visible {
     linear-gradient(rgba(201, 192, 178, .18) 1px, transparent 1px) 0 0 / 100% 28px,
     linear-gradient(90deg, rgba(201, 192, 178, .18) 1px, transparent 1px) 0 0 / 28px 100%;
   color: var(--accent);
+  transition: color .35s var(--ease), background-color .35s var(--ease);
+}
+
+.feature-article:hover .feature-article__visual {
+  color: var(--paper);
+  background-color: var(--accent);
+}
+
+.feature-article__visual svg {
+  transition: transform .55s var(--ease);
+}
+
+.feature-article:hover .feature-article__visual svg {
+  transform: rotate(-7deg) scale(1.08);
 }
 
 .feature-article__visual::before,
@@ -959,6 +1048,15 @@ button:focus-visible {
 
 .article-list a:hover {
   background: rgba(240, 101, 46, .075);
+}
+
+.article-list a > svg {
+  transition: transform .3s var(--ease), color .3s var(--ease);
+}
+
+.article-list a:hover > svg {
+  color: var(--accent);
+  transform: translate(3px, -3px);
 }
 
 .article-list__idx {
@@ -1115,6 +1213,13 @@ button:focus-visible {
   padding: 28px 24px;
   background: rgba(5, 5, 4, .82);
   overflow: hidden;
+  transform-origin: center bottom;
+  transition: border-color .3s var(--ease), background-color .3s var(--ease);
+}
+
+.experience-card:hover {
+  background: rgba(18, 16, 13, .96);
+  box-shadow: inset 0 0 0 1px rgba(240, 101, 46, .62);
 }
 
 .experience-card::before {
@@ -1438,6 +1543,13 @@ button:focus-visible {
   gap: 20px;
   border-bottom: 1px solid var(--line);
   padding: 18px 0;
+  transition: background-color .3s var(--ease), padding .3s var(--ease);
+}
+
+.project-ledger article:hover {
+  padding-right: 12px;
+  padding-left: 12px;
+  background: rgba(240, 101, 46, .07);
 }
 
 .project-ledger article > span {
@@ -1551,6 +1663,12 @@ button:focus-visible {
   font-weight: 500;
   line-height: 1;
   letter-spacing: -.02em;
+  transition: color .35s var(--ease), letter-spacing .55s var(--ease);
+}
+
+.contact__center:hover h2 {
+  color: var(--accent);
+  letter-spacing: -.045em;
 }
 
 .contact h3 {
@@ -1653,7 +1771,7 @@ button:focus-visible {
   align-items: center;
   gap: 14px;
   padding: 34px;
-  transition: background .25s var(--ease);
+  transition: background .25s var(--ease), color .25s var(--ease);
 }
 
 .contact-bar a + a {
@@ -1661,7 +1779,21 @@ button:focus-visible {
 }
 
 .contact-bar a:hover {
-  background: rgba(26, 23, 20, .025);
+  color: var(--paper);
+  background: var(--ink);
+}
+
+.contact-bar a > svg {
+  transition: transform .3s var(--ease);
+}
+
+.contact-bar a:hover > svg {
+  transform: translate(3px, -3px);
+}
+
+.contact-bar a:hover span,
+.contact-bar a:hover b {
+  color: inherit;
 }
 
 .contact-bar span {
@@ -1839,14 +1971,12 @@ button:focus-visible {
     font-size: 20px;
   }
 
-  .hero__metrics,
-  .metric-grid {
-    grid-template-columns: 1fr;
+  .hero__metrics {
+    display: none;
   }
 
-  .hero__metrics div {
-    flex-basis: 100%;
-    min-height: 76px;
+  .metric-grid {
+    grid-template-columns: 1fr;
   }
 
   .metric-grid div {
@@ -2056,5 +2186,17 @@ button:focus-visible {
   [data-reveal] {
     opacity: 1;
     transform: none;
+    will-change: auto;
+  }
+
+  .page-progress {
+    display: none;
+  }
+
+  .hero__wordmark,
+  .hero__right,
+  .portrait,
+  .portrait img {
+    will-change: auto;
   }
 }
