@@ -1,19 +1,10 @@
 import {
-  useEffect,
   useRef,
-  useState,
-  type MouseEvent as ReactMouseEvent,
-  type ReactNode,
+  type RefObject,
 } from 'react';
-import {
-  motion,
-  useMotionValue,
-  useReducedMotion,
-  useScroll,
-  useSpring,
-  useTransform,
-  type MotionValue,
-} from 'motion/react';
+import { useGSAP } from '@gsap/react';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   ArrowUpRight,
   BookOpenText,
@@ -22,6 +13,8 @@ import {
   Rss,
   X,
 } from 'lucide-react';
+
+gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 type Article = {
   id: string;
@@ -50,6 +43,24 @@ type Project = {
 const ARTICLES: Article[] = [
   {
     id: '01',
+    title: '洞察：从 Markdown 到 HTML：AI 时代真正的通用格式是什么',
+    subtitle: '从内容载体看 AI 时代的人机协作界面',
+    tag: 'AI Interface',
+    date: '2026.07',
+    read: '公众号',
+    url: 'https://mp.weixin.qq.com/s/hbkwAjqkpI6ybKQuzfD5uw',
+  },
+  {
+    id: '02',
+    title: '从 Codex Record & Replay 和 Cowart 看模型能力与 Agent 边界',
+    subtitle: '从真实工具实践重新理解模型与 Agent',
+    tag: 'Agentic Workflow',
+    date: '2026.07',
+    read: '公众号',
+    url: 'https://mp.weixin.qq.com/s/fut-KJpDtzJeHCUqcJF8lw',
+  },
+  {
+    id: '03',
     title: '一文读懂 Harness Engineering 的核心内容',
     subtitle: '超越提示与上下文工程的关键',
     tag: 'Agentic Workflow',
@@ -58,7 +69,7 @@ const ARTICLES: Article[] = [
     url: 'https://mp.weixin.qq.com/s/Vf69-DkaVrJ6VgnDMb8hpQ',
   },
   {
-    id: '02',
+    id: '04',
     title: 'GUI已死，CLI当立？终端复兴与 GUI 的"降级"',
     subtitle: 'AI 时代原生软件的演进',
     tag: 'AI Evolution',
@@ -67,7 +78,7 @@ const ARTICLES: Article[] = [
     url: 'https://mp.weixin.qq.com/s/nvS3MMe3Lyw3FuZNaT_dlw',
   },
   {
-    id: '03',
+    id: '05',
     title: 'Clawdbot + Skills：超级个体时代',
     subtitle: 'Claude Skills 重塑生产力曲线',
     tag: 'Workflow',
@@ -76,7 +87,7 @@ const ARTICLES: Article[] = [
     url: 'https://mp.weixin.qq.com/s/aQfUlb-mVpHUc5PXY0iesg',
   },
   {
-    id: '04',
+    id: '06',
     title: '微信封杀、45 亿豪赌与数字自由',
     subtitle: '大模型入口竞争与产品分发重组',
     tag: 'AI Industry',
@@ -148,6 +159,11 @@ const METRICS = [
   { value: '20+', label: '医疗、政企、教育音视频项目落地' },
 ];
 
+const HERO_METRICS = [
+  { value: '10', unit: 'YEARS', label: '产品 × 项目' },
+  { value: 'AI × AV', unit: '', label: '产品方向' },
+];
+
 const PROJECTS: Project[] = [
   {
     code: 'P01',
@@ -209,148 +225,155 @@ const terminalLines = [
   '10:12:08  shipping field-ready system',
 ];
 
-function useReveal() {
-  useEffect(() => {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const nodes = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
-    if (reduce || !('IntersectionObserver' in window)) {
-      nodes.forEach((node) => node.classList.add('is-visible'));
-      return;
-    }
+function useReveal(scope: RefObject<HTMLDivElement | null>) {
+  useGSAP(
+    () => {
+      const nodes = gsap.utils.toArray<HTMLElement>('[data-reveal]');
+      const media = gsap.matchMedia();
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-            observer.unobserve(entry.target);
+      media.add(
+        {
+          reduceMotion: '(prefers-reduced-motion: reduce)',
+          motionOK: '(prefers-reduced-motion: no-preference)',
+        },
+        (context) => {
+          if (context.conditions?.reduceMotion) {
+            nodes.forEach((node) => node.classList.add('is-visible'));
+            gsap.set(nodes, { clearProps: 'transform,opacity,visibility' });
+            return;
           }
-        });
-      },
-      { rootMargin: '0px 0px -12% 0px', threshold: 0.12 },
-    );
 
-    nodes.forEach((node) => observer.observe(node));
-    return () => observer.disconnect();
-  }, []);
+          nodes.forEach((node) => {
+            node.classList.remove('is-visible');
+            gsap.fromTo(
+              node,
+              { autoAlpha: 0, y: Number(node.dataset.revealY ?? 24) },
+              {
+                autoAlpha: 1,
+                y: 0,
+                duration: 0.82,
+                ease: 'power3.out',
+                onComplete: () => {
+                  node.classList.add('is-visible');
+                  gsap.set(node, { clearProps: 'transform,opacity,visibility' });
+                },
+                scrollTrigger: {
+                  trigger: node,
+                  start: 'top 96%',
+                  toggleActions: 'play none none none',
+                  once: true,
+                },
+              },
+            );
+          });
+        },
+      );
+
+      return () => media.revert();
+    },
+    { scope },
+  );
 }
 
-function useTerminalProgress() {
-  const [progress, setProgress] = useState(0);
-  const [text, setText] = useState('');
-  const rootRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-    const full = terminalLines.join('\n');
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let frame = 0;
-    let start = 0;
-    let active = false;
-
-    const render = (now: number) => {
-      if (!active) return;
-      if (!start) start = now;
-      const elapsed = (now - start) % 7600;
-      const pct = Math.min(100, Math.round((elapsed / 6800) * 100));
-      setProgress(pct);
-      setText(full.slice(0, Math.max(1, Math.floor(full.length * Math.min(1, pct / 92)))));
-      frame = requestAnimationFrame(render);
-    };
-
-    const run = () => {
-      if (reduce) {
-        setProgress(100);
-        setText(full);
-        return;
-      }
-      if (!active) {
-        active = true;
-        start = 0;
-        frame = requestAnimationFrame(render);
-      }
-    };
-
-    const stop = () => {
-      active = false;
-      if (frame) cancelAnimationFrame(frame);
-    };
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) run();
-        else stop();
-      },
-      { threshold: 0.25 },
-    );
-    observer.observe(root);
-
-    return () => {
-      stop();
-      observer.disconnect();
-    };
-  }, []);
-
-  return { rootRef, progress, text };
-}
-
-const ArrowLink = ({ href, children }: { href: string; children: string }) => (
-  <motion.a
-    className="arrow-link"
-    href={href}
-    whileHover={{ y: -3 }}
-    whileTap={{ scale: 0.975 }}
-    transition={{ type: 'spring', stiffness: 340, damping: 24 }}
-  >
+const ArrowLink = ({ href, children, className = '' }: { href: string; children: string; className?: string }) => (
+  <a className={`arrow-link ${className}`.trim()} href={href}>
     {children}
     <ArrowUpRight size={16} strokeWidth={1.7} />
-  </motion.a>
+  </a>
 );
 
 const PageMotion = () => {
-  const reduceMotion = useReducedMotion();
-  const { scrollYProgress } = useScroll();
+  const progressRef = useRef<HTMLDivElement>(null);
 
-  return (
-    <motion.div
-      className="page-progress"
-      aria-hidden="true"
-      style={{ scaleX: reduceMotion ? 0 : scrollYProgress }}
-    />
+  useGSAP(
+    () => {
+      const media = gsap.matchMedia();
+      media.add(
+        {
+          reduceMotion: '(prefers-reduced-motion: reduce)',
+          motionOK: '(prefers-reduced-motion: no-preference)',
+        },
+        (context) => {
+          if (context.conditions?.reduceMotion) {
+            gsap.set(progressRef.current, { scaleX: 0 });
+            return;
+          }
+
+          gsap.fromTo(
+            progressRef.current,
+            { scaleX: 0 },
+            {
+              scaleX: 1,
+              ease: 'none',
+              scrollTrigger: {
+                start: 0,
+                end: 'max',
+                scrub: 0.2,
+              },
+            },
+          );
+        },
+      );
+      return () => media.revert();
+    },
+    { scope: progressRef },
   );
+
+  return <div ref={progressRef} className="page-progress" aria-hidden="true" />;
 };
 
 const Nav = () => {
-  const reduceMotion = useReducedMotion();
-  const { scrollY } = useScroll();
-  const navShadow = useTransform(
-    scrollY,
-    [0, 120],
-    ['0 0 0 rgba(26, 23, 20, 0)', '0 16px 48px rgba(26, 23, 20, 0.10)'],
-  );
-  const navBackground = useTransform(
-    scrollY,
-    [0, 120],
-    ['rgba(244, 239, 230, 0.84)', 'rgba(244, 239, 230, 0.94)'],
+  const navRef = useRef<HTMLElement>(null);
+
+  useGSAP(
+    () => {
+      const media = gsap.matchMedia();
+      media.add(
+        {
+          reduceMotion: '(prefers-reduced-motion: reduce)',
+          motionOK: '(prefers-reduced-motion: no-preference)',
+        },
+        (context) => {
+          if (context.conditions?.reduceMotion) {
+            gsap.set(navRef.current, {
+              autoAlpha: 1,
+              y: 0,
+              backgroundColor: 'rgba(255, 255, 255, 0.72)',
+              boxShadow: '0 12px 36px rgba(26, 23, 20, 0.08)',
+            });
+            return;
+          }
+
+          gsap.from(navRef.current, {
+            autoAlpha: 0,
+            y: -18,
+            duration: 0.8,
+            ease: 'power3.out',
+          });
+
+          gsap.to(navRef.current, {
+            backgroundColor: 'rgba(244, 239, 230, 0.94)',
+            boxShadow: '0 16px 48px rgba(26, 23, 20, 0.10)',
+            ease: 'none',
+            scrollTrigger: {
+              trigger: document.documentElement,
+              start: 'top top',
+              end: '+=160',
+              scrub: 0.35,
+            },
+          });
+        },
+      );
+      return () => media.revert();
+    },
+    { scope: navRef },
   );
 
   return (
-    <motion.header
-      className="nav"
-      style={{
-        boxShadow: reduceMotion ? '0 12px 36px rgba(26, 23, 20, 0.08)' : navShadow,
-        backgroundColor: reduceMotion ? 'rgba(244, 239, 230, 0.94)' : navBackground,
-      }}
-    >
-      <motion.a
-        className="nav__brand"
-        href="#hero"
-        whileHover={{ rotate: -4, scale: 1.08 }}
-        transition={{ type: 'spring', stiffness: 300, damping: 18 }}
-      >
+    <header ref={navRef} className="nav">
+      <a className="nav__brand" href="#hero">
         Qi
-      </motion.a>
+      </a>
       <nav className="nav__links" aria-label="主导航">
         <a href="#about">ABOUT</a>
         <span>·</span>
@@ -358,7 +381,7 @@ const Nav = () => {
         <span>·</span>
         <a href="#video">EXPERIENCE</a>
         <span>·</span>
-        <a href="#build">BUILD</a>
+        <a href="#build">WORK</a>
         <span>·</span>
         <a href="#contact">CONTACT</a>
         <b>10Y</b>
@@ -366,54 +389,149 @@ const Nav = () => {
           <Github size={17} />
         </a>
       </nav>
-    </motion.header>
+    </header>
   );
 };
 
-function AnimatedCharacter({
-  children,
-  progress,
-  index,
-  total,
-  reduceMotion,
-}: {
-  key?: string;
-  children: ReactNode;
-  progress: MotionValue<number>;
-  index: number;
-  total: number;
-  reduceMotion: boolean;
-}) {
-  const start = index / total;
-  const end = Math.min(1, start + 0.18);
-  const opacity = useTransform(progress, [start, end], [0.18, 1]);
-
-  return <motion.span style={{ opacity: reduceMotion ? 1 : opacity }}>{children}</motion.span>;
-}
-
 function AnimatedText({ children }: { children: string }) {
   const ref = useRef<HTMLParagraphElement>(null);
-  const reduceMotion = useReducedMotion();
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ['start 0.88', 'end 0.38'],
-  });
   const characters = Array.from(children);
 
+  useGSAP(
+    () => {
+      const chars = gsap.utils.toArray<HTMLElement>('[data-char]');
+      const media = gsap.matchMedia();
+      media.add(
+        {
+          reduceMotion: '(prefers-reduced-motion: reduce)',
+          motionOK: '(prefers-reduced-motion: no-preference)',
+        },
+        (context) => {
+          if (context.conditions?.reduceMotion) {
+            gsap.set(chars, { opacity: 1 });
+            return;
+          }
+
+          gsap.fromTo(
+            chars,
+            { opacity: 0.18 },
+            {
+              opacity: 1,
+              duration: 0.02,
+              stagger: { amount: 0.98 },
+              ease: 'none',
+              scrollTrigger: {
+                trigger: ref.current,
+                start: 'top 88%',
+                end: 'bottom 38%',
+                scrub: 0.55,
+              },
+            },
+          );
+        },
+      );
+      return () => media.revert();
+    },
+    { scope: ref },
+  );
+
   return (
-    <p ref={ref} className="animated-copy">
+    <p ref={ref} className="animated-copy" aria-label={children}>
       {characters.map((character, index) => (
-        <AnimatedCharacter
-          key={`${character}-${index}`}
-          progress={scrollYProgress}
-          index={index}
-          total={characters.length}
-          reduceMotion={Boolean(reduceMotion)}
-        >
+        <span key={`${character}-${index}`} data-char aria-hidden="true">
           {character === ' ' ? '\u00a0' : character}
-        </AnimatedCharacter>
+        </span>
       ))}
     </p>
+  );
+}
+
+function TerminalPanel({
+  measureProgressRef,
+}: {
+  measureProgressRef: RefObject<HTMLElement | null>;
+}) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const textRef = useRef<HTMLPreElement>(null);
+  const statusRef = useRef<HTMLSpanElement>(null);
+  const fillRef = useRef<HTMLElement>(null);
+  const percentRef = useRef<HTMLElement>(null);
+
+  useGSAP(
+    () => {
+      const fullText = terminalLines.join('\n');
+      const renderProgress = (value: number) => {
+        const percent = Math.min(100, Math.max(0, Math.round(value)));
+        if (textRef.current) {
+          const visibleLength = Math.max(
+            1,
+            Math.floor(fullText.length * Math.min(1, percent / 92)),
+          );
+          textRef.current.textContent = fullText.slice(0, visibleLength);
+        }
+        if (statusRef.current) {
+          statusRef.current.textContent = `v1.0.0 · ${
+            percent >= 100 ? 'compiled' : 'compiling...'
+          }`;
+        }
+        gsap.set(fillRef.current, { scaleX: percent / 100 });
+        if (percentRef.current) percentRef.current.textContent = `${percent}%`;
+        if (measureProgressRef.current) {
+          measureProgressRef.current.textContent = `${percent}%`;
+        }
+      };
+
+      const media = gsap.matchMedia();
+      media.add(
+        {
+          reduceMotion: '(prefers-reduced-motion: reduce)',
+          motionOK: '(prefers-reduced-motion: no-preference)',
+        },
+        (context) => {
+          if (context.conditions?.reduceMotion) {
+            renderProgress(100);
+            return;
+          }
+
+          const state = { progress: 0 };
+          gsap.to(state, {
+            progress: 100,
+            duration: 6.8,
+            repeat: -1,
+            repeatDelay: 0.8,
+            ease: 'none',
+            onUpdate: () => renderProgress(state.progress),
+            scrollTrigger: {
+              trigger: rootRef.current,
+              start: 'top bottom',
+              end: 'bottom top',
+              toggleActions: 'play pause resume pause',
+            },
+          });
+        },
+      );
+
+      return () => media.revert();
+    },
+    { scope: rootRef },
+  );
+
+  return (
+    <div className="terminal" ref={rootRef} data-reveal>
+      <div className="terminal__bar">
+        <i />
+        <i />
+        <i />
+      </div>
+      <pre ref={textRef} />
+      <div className="terminal__progress">
+        <span ref={statusRef}>v1.0.0 · compiling...</span>
+        <b>
+          <i ref={fillRef} />
+        </b>
+        <em ref={percentRef}>0%</em>
+      </div>
+    </div>
   );
 }
 
@@ -433,91 +551,217 @@ const Chrome = () => (
 const Hero = () => {
   const rootRef = useRef<HTMLElement>(null);
   const portraitRef = useRef<HTMLElement>(null);
-  const reduceMotion = useReducedMotion();
-  const tiltX = useMotionValue(0);
-  const tiltY = useMotionValue(0);
-  const smoothTiltX = useSpring(tiltX, { stiffness: 150, damping: 18, mass: 0.45 });
-  const smoothTiltY = useSpring(tiltY, { stiffness: 150, damping: 18, mass: 0.45 });
-  const { scrollYProgress } = useScroll({ target: rootRef, offset: ['start start', 'end start'] });
-  const wordmarkY = useTransform(scrollYProgress, [0, 1], [0, -86]);
-  const wordmarkOpacity = useTransform(scrollYProgress, [0, 0.8], [1, 0.32]);
-  const portraitY = useTransform(scrollYProgress, [0, 1], [0, 74]);
-  const portraitScale = useTransform(scrollYProgress, [0, 1], [1, 0.94]);
+  const portraitImageRef = useRef<HTMLImageElement>(null);
 
-  const handlePortraitMove = (event: ReactMouseEvent<HTMLElement>) => {
-    if (reduceMotion || !portraitRef.current) return;
-    const rect = portraitRef.current.getBoundingClientRect();
-    tiltX.set(((event.clientY - rect.top) / rect.height - 0.5) * -5);
-    tiltY.set(((event.clientX - rect.left) / rect.width - 0.5) * 6);
-  };
+  useGSAP(
+    () => {
+      const media = gsap.matchMedia();
+      media.add(
+        {
+          desktop: '(min-width: 769px)',
+          reduceMotion: '(prefers-reduced-motion: reduce)',
+          motionOK: '(prefers-reduced-motion: no-preference)',
+        },
+        (context) => {
+          const { desktop, reduceMotion } = context.conditions ?? {};
+          const introTargets = [
+            '.hero__wordmark',
+            '.kicker',
+            '.hero__slogan',
+            '.hero__metrics > div',
+            '.hero__cta > a',
+            '.portrait',
+          ];
 
-  const resetPortrait = () => {
-    tiltX.set(0);
-    tiltY.set(0);
-  };
+          if (reduceMotion) {
+            gsap.set(introTargets, { autoAlpha: 1, x: 0, y: 0, scale: 1 });
+            return;
+          }
+
+          gsap
+            .timeline({ defaults: { ease: 'power3.out' } })
+            .from('.hero__wordmark', {
+              autoAlpha: 0.24,
+              yPercent: 45,
+              duration: 0.95,
+              ease: 'power4.out',
+            })
+            .from(
+              '.portrait',
+              {
+                autoAlpha: 0.28,
+                x: desktop ? 52 : 18,
+                scale: 0.985,
+                duration: 0.9,
+              },
+              0.04,
+            )
+            .from(
+              ['.kicker', '.hero__slogan'],
+              { autoAlpha: 0, y: 20, duration: 0.66, stagger: 0.08 },
+              0.28,
+            )
+            .from(
+              '.hero__metrics > div',
+              { autoAlpha: 0, y: 18, duration: 0.6, stagger: 0.07 },
+              0.4,
+            )
+            .from(
+              '.hero__cta > a',
+              { autoAlpha: 0, y: 14, duration: 0.56, stagger: 0.07 },
+              0.5,
+            );
+
+          gsap
+            .timeline({
+              scrollTrigger: {
+                trigger: rootRef.current,
+                start: 'top top',
+                end: 'bottom top',
+                scrub: 0.75,
+              },
+            })
+            .to(
+              '.hero__wordmark-wrap',
+              { y: desktop ? -86 : -42, autoAlpha: 0.32, ease: 'none' },
+              0,
+            )
+            .to(
+              '.hero__right',
+              { y: desktop ? 74 : 36, scale: 0.94, ease: 'none' },
+              0,
+            );
+
+          if (!desktop || !portraitRef.current || !portraitImageRef.current) return;
+
+          const rotateXTo = gsap.quickTo(portraitRef.current, 'rotationX', {
+            duration: 0.5,
+            ease: 'power3.out',
+          });
+          const rotateYTo = gsap.quickTo(portraitRef.current, 'rotationY', {
+            duration: 0.5,
+            ease: 'power3.out',
+          });
+          const imageScaleXTo = gsap.quickTo(portraitImageRef.current, 'scaleX', {
+            duration: 0.5,
+            ease: 'power3.out',
+          });
+          const imageScaleYTo = gsap.quickTo(portraitImageRef.current, 'scaleY', {
+            duration: 0.5,
+            ease: 'power3.out',
+          });
+
+          let pointerActive = false;
+          const resetPointer = () => {
+            if (!pointerActive) return;
+            pointerActive = false;
+            rotateXTo(0);
+            rotateYTo(0);
+            imageScaleXTo(1);
+            imageScaleYTo(1);
+          };
+          const onPointerMove = (event: PointerEvent) => {
+            if (!portraitRef.current) return;
+            const rect = portraitRef.current.getBoundingClientRect();
+            const isInside =
+              event.clientX >= rect.left &&
+              event.clientX <= rect.right &&
+              event.clientY >= rect.top &&
+              event.clientY <= rect.bottom;
+
+            if (!isInside) {
+              resetPointer();
+              return;
+            }
+
+            pointerActive = true;
+            rotateXTo(((event.clientY - rect.top) / rect.height - 0.5) * -5);
+            rotateYTo(((event.clientX - rect.left) / rect.width - 0.5) * 6);
+            imageScaleXTo(1.035);
+            imageScaleYTo(1.035);
+          };
+
+          document.addEventListener('pointermove', onPointerMove, { passive: true });
+          window.addEventListener('blur', resetPointer);
+
+          return () => {
+            document.removeEventListener('pointermove', onPointerMove);
+            window.removeEventListener('blur', resetPointer);
+          };
+        },
+      );
+
+      return () => media.revert();
+    },
+    { scope: rootRef },
+  );
 
   return (
   <section className="hero" id="hero" ref={rootRef}>
-    <div className="hero__left">
-      <motion.h1
-        className="hero__wordmark"
-        data-reveal
-        style={{ y: reduceMotion ? 0 : wordmarkY, opacity: reduceMotion ? 1 : wordmarkOpacity }}
+    <div className="hero__bg" aria-hidden="true">
+      <video
+        className="hero__video"
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="auto"
+        tabIndex={-1}
       >
-        Haoyu
-      </motion.h1>
+        <source
+          src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260808_075824_7c8a2ef3-826c-43ca-81a1-162429faa306.mp4"
+          type="video/mp4"
+        />
+      </video>
+      <div className="hero__scrim" aria-hidden="true" />
+    </div>
+    <div className="hero__left">
+      <div className="hero__wordmark-wrap">
+        <h1 className="hero__wordmark">Haoyu</h1>
+      </div>
       <div className="hero__lower">
-        <p className="kicker" data-reveal>
-          <span />
-          AI product architecture × field delivery
-        </p>
-        <p className="hero__slogan" data-reveal>
-          10 年产品与项目经验
+        <p className="hero__slogan">
+          让 AI，
           <br />
-          让 AI 能力从演示走向企业级交付
+          从 Demo 走向真实业务。
         </p>
-        <div className="hero__metrics" data-reveal>
-          {METRICS.slice(0, 2).map((metric) => (
+        <p className="hero__tagline">
+          AI 产品 · 融合通信 · 音视频 · 企业级交付
+        </p>
+        <div className="hero__metrics">
+          {HERO_METRICS.map((metric) => (
             <div key={metric.label}>
-              <strong>{metric.value}</strong>
+              <strong>
+                {metric.value}
+                {metric.unit && <em>{metric.unit}</em>}
+              </strong>
               <span>{metric.label}</span>
             </div>
           ))}
         </div>
-        <div className="hero__cta" data-reveal>
-          <ArrowLink href="#writing">查看文章</ArrowLink>
-          <ArrowLink href="#contact">联系我</ArrowLink>
+        <div className="hero__cta">
+          <ArrowLink href="#writing" className="arrow-link--primary">查看作品与实践</ArrowLink>
+          <ArrowLink href="#contact" className="arrow-link--text">联系我</ArrowLink>
         </div>
       </div>
     </div>
-    <motion.div
-      className="hero__right"
-      data-reveal
-      style={{ y: reduceMotion ? 0 : portraitY, scale: reduceMotion ? 1 : portraitScale }}
-    >
-      <motion.figure
-        className="portrait"
-        ref={portraitRef}
-        onMouseMove={handlePortraitMove}
-        onMouseLeave={resetPortrait}
-        style={{
-          rotateX: reduceMotion ? 0 : smoothTiltX,
-          rotateY: reduceMotion ? 0 : smoothTiltY,
-          transformPerspective: 1200,
-        }}
-      >
-        <motion.img
+    <div className="hero__right">
+      <figure className="portrait" ref={portraitRef}>
+        <img
+          ref={portraitImageRef}
           src="/avatar.jpg"
           alt="齐浩宇头像"
           fetchPriority="high"
           decoding="async"
-          whileHover={reduceMotion ? undefined : { scale: 1.035 }}
-          transition={{ type: 'spring', stiffness: 130, damping: 22 }}
         />
         <span className="corner corner--tl" />
         <span className="corner corner--br" />
-      </motion.figure>
-    </motion.div>
+      </figure>
+    </div>
+    <blockquote className="hero__poem">
+      <p>行到水穷处，<br />坐看云起时。</p>
+      <cite>— 王维</cite>
+    </blockquote>
   </section>
   );
 };
@@ -641,14 +885,12 @@ const Writing = () => (
       </div>
     </header>
     <div className="writing__grid">
-      <motion.a
+      <a
         className="feature-article"
         href={ARTICLES[0].url}
         target="_blank"
         rel="noreferrer"
         data-reveal
-        whileHover={{ y: -6 }}
-        transition={{ type: 'spring', stiffness: 240, damping: 24 }}
       >
         <span className="feature-article__visual">
           <BookOpenText size={74} strokeWidth={1.15} />
@@ -662,19 +904,16 @@ const Writing = () => (
             阅读全文 <ArrowUpRight size={16} />
           </em>
         </div>
-      </motion.a>
+      </a>
 
       <div className="article-list">
         {ARTICLES.slice(1).map((article) => (
-          <motion.a
+          <a
             href={article.url}
             target="_blank"
             rel="noreferrer"
             key={article.id}
             data-reveal
-            whileHover={{ x: 8 }}
-            whileTap={{ scale: 0.992 }}
-            transition={{ type: 'spring', stiffness: 280, damping: 26 }}
           >
             <span className="article-list__idx">{article.id}</span>
             <div>
@@ -682,20 +921,17 @@ const Writing = () => (
               <p>{article.tag} · {article.date} · {article.read}</p>
             </div>
             <ArrowUpRight size={18} />
-          </motion.a>
+          </a>
         ))}
       </div>
     </div>
   </section>
 );
 
-const ExperienceSection = () => {
-  const reduceMotion = useReducedMotion();
-
-  return (
+const ExperienceSection = () => (
   <section className="video" id="video">
-    <div className="video__stage" data-reveal>
-      <div className="video__top">
+    <div className="video__stage">
+      <div className="video__top" data-reveal>
         <span>
           <i />
           CAREER · ONLINE
@@ -703,22 +939,19 @@ const ExperienceSection = () => {
         <span>2016 - 2026 · FIELD LOG</span>
       </div>
 
-      <div className="video__copy video__copy--experience">
+      <div className="video__copy video__copy--experience" data-reveal>
         <p className="video__eyebrow">WORK EXPERIENCE</p>
         <h2>从通信现场，到 AI 产品架构。</h2>
         <p>每一段履历都在处理同一个命题：复杂系统如何被理解、组织、产品化并稳定交付。</p>
       </div>
 
-      <div className="experience-reel" data-reveal>
+      <div className="experience-reel">
         {EXPERIENCES.map((item, index) => (
-          <motion.article
+          <article
             className="experience-card"
             key={item.company}
-            initial={reduceMotion ? false : { opacity: 0, x: 42 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, amount: 0.35 }}
-            transition={{ duration: 0.72, delay: index * 0.07, ease: [0.16, 1, 0.3, 1] }}
-            whileHover={{ y: -8, rotate: index % 2 === 0 ? -0.35 : 0.35 }}
+            data-reveal
+            data-reveal-y="30"
           >
             <span className="experience-card__idx">{String(index + 1).padStart(2, '0')}</span>
             <div>
@@ -728,11 +961,11 @@ const ExperienceSection = () => {
               <em>{item.focus}</em>
               <span>{item.detail}</span>
             </div>
-          </motion.article>
+          </article>
         ))}
       </div>
 
-      <div className="video__player">
+      <div className="video__player" data-reveal>
         <span>2016</span>
         <i />
         <b>NOW</b>
@@ -743,12 +976,10 @@ const ExperienceSection = () => {
       <h2 data-reveal>Career</h2>
     </div>
   </section>
-  );
-};
+);
 
 const Build = () => {
-  const { rootRef, progress, text } = useTerminalProgress();
-  const reduceMotion = useReducedMotion();
+  const measureProgressRef = useRef<HTMLElement>(null);
 
   return (
     <section className="build" id="build">
@@ -764,8 +995,8 @@ const Build = () => {
       </div>
 
       <div className="build__left" data-reveal>
-        <span>创 · BUILD</span>
-        <h2>Build</h2>
+        <span>创 · WORK</span>
+        <h2>Work</h2>
         <p>
           <i />
           重点项目与能力栈
@@ -775,31 +1006,14 @@ const Build = () => {
         </a>
       </div>
 
-      <div className="terminal" ref={rootRef} data-reveal>
-        <div className="terminal__bar">
-          <i />
-          <i />
-          <i />
-        </div>
-        <pre>{text}</pre>
-        <div className="terminal__progress">
-          <span>v1.0.0 · {progress >= 100 ? 'compiled' : 'compiling...'}</span>
-          <b>
-            <i style={{ width: `${progress}%` }} />
-          </b>
-          <em>{progress}%</em>
-        </div>
-      </div>
+      <TerminalPanel measureProgressRef={measureProgressRef} />
 
-      <div className="project-ledger" data-reveal>
+      <div className="project-ledger">
         {PROJECTS.map((project) => (
-          <motion.article
+          <article
             key={project.code}
-            initial={reduceMotion ? false : { opacity: 0, y: 30, scale: 0.985 }}
-            whileInView={{ opacity: 1, y: 0, scale: 1 }}
-            viewport={{ once: true, amount: 0.45 }}
-            transition={{ duration: 0.64, ease: [0.16, 1, 0.3, 1] }}
-            whileHover={{ x: 7 }}
+            data-reveal
+            data-reveal-y="24"
           >
             <span>{project.code}</span>
             <div>
@@ -807,14 +1021,14 @@ const Build = () => {
               <p>{project.period}</p>
               <em>{project.result}</em>
             </div>
-          </motion.article>
+          </article>
         ))}
       </div>
 
       <div className="measure" aria-hidden="true">
         <span />
         <b>delivery map</b>
-        <em>{progress}%</em>
+        <em ref={measureProgressRef}>0%</em>
       </div>
     </section>
   );
@@ -876,10 +1090,11 @@ const Contact = () => (
 );
 
 export default function App() {
-  useReveal();
+  const appRef = useRef<HTMLDivElement>(null);
+  useReveal(appRef);
 
   return (
-    <>
+    <div ref={appRef} className="site-shell">
       <PageMotion />
       <Nav />
       <Chrome />
@@ -891,6 +1106,6 @@ export default function App() {
         <Build />
         <Contact />
       </main>
-    </>
+    </div>
   );
 }

@@ -88,13 +88,14 @@ button:focus-visible {
 
 [data-reveal] {
   opacity: 0;
+  visibility: hidden;
   transform: translateY(22px);
-  transition: opacity .9s var(--ease), transform .9s var(--ease);
   will-change: opacity, transform;
 }
 
 [data-reveal].is-visible {
   opacity: 1;
+  visibility: visible;
   transform: none;
   will-change: auto;
 }
@@ -115,10 +116,17 @@ button:focus-visible {
 }
 
 .nav__brand {
+  display: inline-block;
   font-family: var(--serif);
   font-size: 25px;
   font-weight: 600;
   letter-spacing: -.03em;
+  transform-origin: center;
+  transition: transform .4s var(--ease);
+}
+
+.nav__brand:hover {
+  transform: rotate(-4deg) scale(1.08);
 }
 
 .nav__links {
@@ -292,7 +300,11 @@ button:focus-visible {
   color: var(--paper);
   border-color: var(--accent);
   background: var(--accent);
-  transform: translateY(-1px);
+  transform: translateY(-3px);
+}
+
+.arrow-link:active {
+  transform: translateY(-1px) scale(.975);
 }
 
 .hero {
@@ -322,6 +334,12 @@ button:focus-visible {
   line-height: .82;
   letter-spacing: -.045em;
   white-space: nowrap;
+  will-change: transform, opacity;
+}
+
+.hero__wordmark-wrap {
+  overflow: hidden;
+  transform-origin: left top;
   will-change: transform, opacity;
 }
 
@@ -400,6 +418,7 @@ button:focus-visible {
   align-items: flex-start;
   justify-content: flex-start;
   padding-top: calc(var(--nav-h) + 22px);
+  perspective: 1200px;
   transform-origin: center top;
   will-change: transform;
 }
@@ -917,6 +936,11 @@ button:focus-visible {
   gap: 34px;
   align-items: start;
   transform-origin: center center;
+  transition: transform .45s var(--ease);
+}
+
+.feature-article:hover {
+  transform: translateY(-6px);
 }
 
 .feature-article__visual {
@@ -1039,7 +1063,7 @@ button:focus-visible {
   gap: 18px;
   padding: 18px 28px;
   border-top: 1px solid var(--line);
-  transition: background .25s var(--ease);
+  transition: background .25s var(--ease), transform .35s var(--ease);
 }
 
 .article-list a:last-child {
@@ -1048,6 +1072,11 @@ button:focus-visible {
 
 .article-list a:hover {
   background: rgba(240, 101, 46, .075);
+  transform: translateX(8px);
+}
+
+.article-list a:active {
+  transform: translateX(5px) scale(.992);
 }
 
 .article-list a > svg {
@@ -1214,12 +1243,13 @@ button:focus-visible {
   background: rgba(5, 5, 4, .82);
   overflow: hidden;
   transform-origin: center bottom;
-  transition: border-color .3s var(--ease), background-color .3s var(--ease);
+  transition: border-color .3s var(--ease), background-color .3s var(--ease), transform .4s var(--ease);
 }
 
 .experience-card:hover {
   background: rgba(18, 16, 13, .96);
   box-shadow: inset 0 0 0 1px rgba(240, 101, 46, .62);
+  transform: translateY(-8px);
 }
 
 .experience-card::before {
@@ -1514,9 +1544,12 @@ button:focus-visible {
 
 .terminal__progress i {
   display: block;
+  width: 100%;
   height: 100%;
   background: var(--accent);
-  transition: width .12s linear;
+  transform: scaleX(0);
+  transform-origin: left center;
+  will-change: transform;
 }
 
 .terminal__progress em {
@@ -1543,13 +1576,14 @@ button:focus-visible {
   gap: 20px;
   border-bottom: 1px solid var(--line);
   padding: 18px 0;
-  transition: background-color .3s var(--ease), padding .3s var(--ease);
+  transition: background-color .3s var(--ease), padding .3s var(--ease), transform .35s var(--ease);
 }
 
 .project-ledger article:hover {
   padding-right: 12px;
   padding-left: 12px;
   background: rgba(240, 101, 46, .07);
+  transform: translateX(7px);
 }
 
 .project-ledger article > span {
@@ -2185,6 +2219,7 @@ button:focus-visible {
 
   [data-reveal] {
     opacity: 1;
+    visibility: visible;
     transform: none;
     will-change: auto;
   }
@@ -2194,9 +2229,255 @@ button:focus-visible {
   }
 
   .hero__wordmark,
+  .hero__wordmark-wrap,
   .hero__right,
   .portrait,
   .portrait img {
     will-change: auto;
   }
+}
+
+/* ==========================================================================
+   Hero · 全屏蓝橙山脉视频背景 + 玻璃拟态（齐浩宇个人站背景改造）
+   ========================================================================== */
+.hero {
+  color: #f4f1ea;
+  isolation: isolate;
+  background: #0a1420;
+}
+
+.hero__bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: #0a1420;
+}
+
+.hero__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.hero__scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(6, 13, 24, 0.62) 0%, rgba(6, 13, 24, 0.3) 46%, rgba(6, 13, 24, 0.05) 80%),
+    linear-gradient(0deg, rgba(6, 13, 24, 0.5) 0%, rgba(6, 13, 24, 0) 44%);
+  pointer-events: none;
+}
+
+.hero__right {
+  position: relative;
+  z-index: 2;
+}
+
+.hero__wordmark {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.hero__slogan {
+  color: rgba(255, 255, 255, 0.94);
+  text-shadow: 0 2px 20px rgba(0, 0, 0, 0.3);
+}
+
+.kicker {
+  text-shadow: 0 1px 14px rgba(0, 0, 0, 0.35);
+}
+
+.hero__metrics div {
+  min-height: 56px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-top-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(16px) saturate(130%);
+  -webkit-backdrop-filter: blur(16px) saturate(130%);
+  padding: 10px 16px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
+}
+
+.hero__metrics span {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.arrow-link {
+  border-color: rgba(255, 255, 255, 0.5);
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(16px) saturate(130%);
+  -webkit-backdrop-filter: blur(16px) saturate(130%);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
+}
+
+.arrow-link:hover {
+  color: #ffffff;
+}
+
+.portrait {
+  aspect-ratio: 1;
+  border-color: rgba(255, 255, 255, 0.26);
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.4);
+}
+
+.portrait::after {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent 32%);
+  mix-blend-mode: normal;
+}
+
+.portrait img {
+  object-position: center;
+  filter: saturate(0.92) contrast(1.05);
+  mix-blend-mode: normal;
+}
+
+.corner::before,
+.corner::after {
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.nav {
+  border-bottom-color: rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.3);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+
+/* 头像：桌面端右对齐 + 缩小；移动端居中 */
+@media (min-width: 1101px) {
+  .hero__right {
+    justify-content: flex-end;
+    padding-top: calc(var(--nav-h) + 44px);
+  }
+
+  .portrait {
+    width: min(42vw, 560px);
+  }
+
+  .hero__wordmark {
+    font-size: clamp(104px, 13.6vw, 255px);
+  }
+
+  .hero__slogan {
+    font-size: clamp(28px, 3vw, 46px);
+    font-weight: 400;
+    line-height: 1.4;
+  }
+}
+
+@media (max-width: 1100px) {
+  .hero__right {
+    justify-content: center;
+  }
+
+  .hero__poem {
+    display: none;
+  }
+}
+
+/* 收窄 Haoyu 与定位句的间距，形成品牌 Lockup */
+.hero__lower {
+  margin-top: clamp(6px, 1vh, 18px);
+}
+
+/* 定位文案：小字标签行 */
+.hero__tagline {
+  margin-bottom: 22px;
+  color: rgba(255, 255, 255, 0.68);
+  font-size: clamp(13px, 1.05vw, 15px);
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  line-height: 1.6;
+}
+
+/* 指标：更克制、非 KPI 化的字号 */
+.hero__metrics strong {
+  font-size: clamp(26px, 2.4vw, 40px);
+  font-weight: 500;
+}
+
+.hero__metrics strong em {
+  margin-left: 9px;
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 500;
+  font-style: normal;
+  letter-spacing: 0.36em;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* CTA：一主一次 */
+.hero__cta {
+  align-items: center;
+}
+
+.arrow-link--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.arrow-link--primary:hover {
+  background: #d45920;
+  border-color: #d45920;
+  color: #ffffff;
+}
+
+.arrow-link--text {
+  min-width: 0;
+  height: auto;
+  padding: 10px 4px;
+  border: none;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.arrow-link--text::before {
+  display: none;
+}
+
+.arrow-link--text:hover {
+  background: transparent;
+  border-color: transparent;
+  color: #ffffff;
+}
+
+/* 山水题跋（王维诗句） */
+.hero__poem {
+  position: absolute;
+  left: 67%;
+  top: 76%;
+  z-index: 2;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.85);
+  font-family: var(--serif);
+  font-size: clamp(21px, 1.9vw, 27px);
+  font-weight: 300;
+  line-height: 1.8;
+  letter-spacing: 0.05em;
+  text-align: left;
+  pointer-events: none;
+}
+
+.hero__poem p {
+  margin: 0;
+}
+
+.hero__poem cite {
+  display: block;
+  margin-top: 18px;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 400;
+  font-style: normal;
+  letter-spacing: 0.5em;
+  color: rgba(255, 255, 255, 0.68);
 }
